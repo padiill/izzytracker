@@ -26,12 +26,9 @@ function Header({ dailySpent = 0, dailyLimit = 250000, onUpdateDailyLimit }) {
   return (
     <>
       <header className="flex items-center justify-between px-5 pt-4 pb-3">
-        {/* Kiri: Logo + Nama Aplikasi */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 bg-gradient-to-br from-emerald-400 to-teal-600 rounded-xl flex items-center justify-center text-white font-bold text-base shadow-lg shadow-emerald-500/25">
-            I
-          </div>
-          <span className="text-white text-xl" style={{ fontFamily: "'Righteous', cursive" }}>
+        {/* Kiri: Nama Aplikasi */}
+        <div className="flex items-center">
+          <span className="text-white text-xl tracking-wide" style={{ fontFamily: "'Righteous', cursive" }}>
             IzzyTracker
           </span>
         </div>

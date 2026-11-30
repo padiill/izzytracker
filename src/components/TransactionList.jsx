@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react'
-import { ChevronRight, Trash2, Search, X, Lightbulb } from 'lucide-react'
+import { ChevronRight, Trash2, Search, X, Calendar, Wallet, FileText, Tag } from 'lucide-react'
 import { getCategoryMeta, formatRp, formatTxDate } from '../utils/format'
 import { api } from '../api/client'
 
-function TransactionRow({ tx, onDelete }) {
+function TransactionRow({ tx, onSelect, onDelete }) {
   const meta = getCategoryMeta(tx.category)
   const IconComp = meta.icon
   const isIncome = tx.type === 'income'
   const isTransfer = tx.type === 'transfer'
 
   return (
-    <div className="flex items-center gap-3 bg-gradient-to-r from-[#161e2e] to-[#131824] border border-[#253047] hover:border-emerald-500/30 transition-all rounded-xl p-3.5 group">
+    <div
+      onClick={() => onSelect && onSelect(tx)}
+      className="flex items-center gap-3 bg-gradient-to-r from-[#161e2e] to-[#131824] border border-[#253047] hover:border-emerald-500/30 active:scale-[0.99] transition-all rounded-xl p-3.5 group cursor-pointer"
+    >
       <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${meta.color}`}>
         <IconComp size={20} />
       </div>
@@ -39,7 +42,10 @@ function TransactionRow({ tx, onDelete }) {
 
       {onDelete && (
         <button
-          onClick={() => onDelete(tx.id)}
+          onClick={(e) => {
+            e.stopPropagation()
+            onDelete(tx.id)
+          }}
           className="text-gray-600 hover:text-red-400 transition-colors p-1 shrink-0"
           title="Hapus transaksi"
         >
@@ -50,11 +56,12 @@ function TransactionRow({ tx, onDelete }) {
   )
 }
 
-function TransactionList({ transactions = [], aiInsight = '', onDelete }) {
+function TransactionList({ transactions = [], onDelete }) {
   const [showAll, setShowAll] = useState(false)
   const [allTx, setAllTx] = useState([])
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [selectedTx, setSelectedTx] = useState(null)
 
   useEffect(() => {
     if (!showAll) return
@@ -66,7 +73,7 @@ function TransactionList({ transactions = [], aiInsight = '', onDelete }) {
       <div className="flex items-start justify-between mb-1">
         <div>
           <h3 className="text-white font-semibold text-base">Transaksi Terbaru</h3>
-          <p className="text-gray-500 text-xs mt-0.5">Aktivitas keuangan terupdate</p>
+          <p className="text-gray-500 text-xs mt-0.5">Ketuk transaksi untuk melihat detail catatan</p>
         </div>
         <button
           onClick={() => setShowAll(true)}
@@ -78,46 +85,138 @@ function TransactionList({ transactions = [], aiInsight = '', onDelete }) {
 
       <div className="mt-3 flex flex-col gap-2.5">
         {transactions.length === 0 ? (
-          <div className="text-center py-8 bg-[#1a1b23] border border-[#2a2b35] rounded-xl text-gray-500 text-sm">
+          <div className="text-center py-8 bg-[#141b29] border border-[#253047] rounded-xl text-gray-500 text-sm">
             Belum ada transaksi. Tekan tombol <span className="text-emerald-400 font-semibold">+ Catat</span> untuk memulai!
           </div>
         ) : (
-          transactions.map((tx) => <TransactionRow key={tx.id} tx={tx} onDelete={onDelete} />)
+          transactions.map((tx) => (
+            <TransactionRow key={tx.id} tx={tx} onSelect={setSelectedTx} onDelete={onDelete} />
+          ))
         )}
       </div>
 
-      {/* Rekomendasi AI dinamis */}
-      {aiInsight && (
-        <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20">
-          <div className="flex items-center gap-2 mb-1.5">
-            <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-              <Lightbulb size={14} />
+      {/* Modal Detail Catatan Transaksi */}
+      {selectedTx && (
+        <div
+          onClick={() => setSelectedTx(null)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-gradient-to-b from-[#182032] to-[#121722] border border-[#2a354b] rounded-2xl p-5 space-y-4 shadow-2xl animate-pop-in"
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                  selectedTx.type === 'income'
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : selectedTx.type === 'transfer'
+                    ? 'bg-blue-500/15 text-blue-400'
+                    : 'bg-rose-500/15 text-rose-400'
+                }`}
+              >
+                {selectedTx.type === 'income'
+                  ? 'Pemasukan'
+                  : selectedTx.type === 'transfer'
+                  ? 'Transfer'
+                  : 'Pengeluaran'}
+              </span>
+              <button onClick={() => setSelectedTx(null)} className="text-gray-400 hover:text-white p-1">
+                <X size={18} />
+              </button>
             </div>
-            <span className="text-emerald-400 text-sm font-semibold">Rekomendasi AI</span>
+
+            <div>
+              <p
+                className={`text-2xl font-bold ${
+                  selectedTx.type === 'income'
+                    ? 'text-emerald-400'
+                    : selectedTx.type === 'transfer'
+                    ? 'text-blue-400'
+                    : 'text-rose-400'
+                }`}
+              >
+                {selectedTx.type === 'income' ? '+' : selectedTx.type === 'transfer' ? '⇄ ' : '-'}
+                {formatRp(selectedTx.amount)}
+              </p>
+              <p className="text-white font-semibold text-base mt-1">{selectedTx.title}</p>
+            </div>
+
+            <div className="space-y-2.5 bg-[#0e1420] border border-[#222c40] rounded-xl p-3.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-gray-400">
+                  <Tag size={13} /> Kategori
+                </span>
+                <span className="text-white font-medium">{selectedTx.category}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-gray-400">
+                  <Wallet size={13} /> {selectedTx.type === 'transfer' ? 'Dari → Ke' : 'Dompet'}
+                </span>
+                <span className="text-white font-medium">
+                  {selectedTx.type === 'transfer'
+                    ? `${selectedTx.wallet_name} → ${selectedTx.to_wallet_name || 'Dompet'}`
+                    : selectedTx.wallet_name}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-gray-400">
+                  <Calendar size={13} /> Waktu
+                </span>
+                <span className="text-white font-medium">{selectedTx.date}</span>
+              </div>
+              <div className="pt-2 border-t border-[#222c40]">
+                <span className="flex items-center gap-1.5 text-gray-400 mb-1">
+                  <FileText size={13} /> Catatan
+                </span>
+                <p className="text-gray-200 leading-relaxed">
+                  {selectedTx.note && selectedTx.note.trim() ? selectedTx.note : 'Tidak ada catatan tambahan.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              {onDelete && (
+                <button
+                  onClick={() => {
+                    onDelete(selectedTx.id)
+                    setSelectedTx(null)
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-red-500/25"
+                >
+                  <Trash2 size={14} /> Hapus
+                </button>
+              )}
+              <button
+                onClick={() => setSelectedTx(null)}
+                className="flex-1 py-2.5 rounded-xl bg-[#222b3d] text-white text-xs font-semibold"
+              >
+                Tutup
+              </button>
+            </div>
           </div>
-          <p className="text-gray-300 text-xs leading-relaxed">{aiInsight}</p>
         </div>
       )}
 
       {/* Modal Semua Transaksi */}
       {showAll && (
-        <div className="fixed inset-0 bg-[#0f1117] z-50 max-w-md mx-auto flex flex-col">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a2b35]">
+        <div className="fixed inset-0 bg-[#0b121c] z-50 max-w-md mx-auto flex flex-col">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#253047]">
             <h3 className="text-white font-semibold text-base">Semua Transaksi</h3>
             <button onClick={() => setShowAll(false)} className="text-gray-400 hover:text-white p-1">
               <X size={20} />
             </button>
           </div>
 
-          <div className="px-5 py-3 space-y-3 border-b border-[#2a2b35]">
+          <div className="px-5 py-3 space-y-3 border-b border-[#253047]">
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               <input
                 type="text"
-                placeholder="Cari transaksi atau kategori..."
+                placeholder="Cari transaksi, kategori, atau catatan..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#1a1b23] border border-[#2a2b35] rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#141b29] border border-[#253047] rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
             <div className="flex gap-2">
@@ -133,7 +232,7 @@ function TransactionList({ transactions = [], aiInsight = '', onDelete }) {
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     typeFilter === t.id
                       ? 'bg-emerald-500 text-white'
-                      : 'bg-[#1a1b23] text-gray-400 border border-[#2a2b35]'
+                      : 'bg-[#141b29] text-gray-400 border border-[#253047]'
                   }`}
                 >
                   {t.label}
@@ -146,7 +245,9 @@ function TransactionList({ transactions = [], aiInsight = '', onDelete }) {
             {allTx.length === 0 ? (
               <p className="text-center text-gray-500 text-sm py-10">Tidak ada transaksi ditemukan</p>
             ) : (
-              allTx.map((tx) => <TransactionRow key={tx.id} tx={tx} onDelete={onDelete} />)
+              allTx.map((tx) => (
+                <TransactionRow key={tx.id} tx={tx} onSelect={setSelectedTx} onDelete={onDelete} />
+              ))
             )}
           </div>
         </div>
