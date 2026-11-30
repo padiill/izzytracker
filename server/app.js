@@ -18,14 +18,21 @@ app.use('/api', async (_req, res, next) => {
   }
 })
 
-function getCurrentMonth() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+function getTodayDate() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 }
 
-function getTodayDate() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+function getCurrentMonth() {
+  return getTodayDate().slice(0, 7)
+}
+
+function getNowTimeWIB() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date())
 }
 
 async function getDailyLimit() {
@@ -176,7 +183,7 @@ app.post('/api/transactions', async (req, res) => {
 
     const txTitle = (title && title.trim()) || (type === 'transfer' ? 'Transfer Antar Dompet' : category || 'Transaksi')
     const txCategory = type === 'transfer' ? 'Transfer' : category || 'Lainnya'
-    const txDate = date || `${getTodayDate()} ${new Date().toTimeString().slice(0, 5)}`
+    const txDate = date || `${getTodayDate()} ${getNowTimeWIB()}`
 
     const stmts = [
       {
