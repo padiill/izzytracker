@@ -22,6 +22,11 @@ function getTodayDate() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 }
 
+function getDateDaysAgoWIB(days) {
+  const d = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(d)
+}
+
 function getCurrentMonth() {
   return getTodayDate().slice(0, 7)
 }
@@ -241,6 +246,91 @@ app.post('/api/transactions', async (req, res) => {
   }
 })
 
+app.patch('/api/transactions/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id)
+    const oldTx = await queryOne('SELECT * FROM transactions WHERE id = ?', [id])
+    if (!oldTx) {
+      return res.status(404).json({ error: 'Transaksi tidak ditemukan' })
+    }
+
+    const { type, title, category, wallet_id, to_wallet_id, amount, date, note } = req.body
+    const numAmount = Number(amount)
+    if (!['expense', 'income', 'transfer'].includes(type)) {
+      return res.status(400).json({ error: 'Tipe transaksi tidak valid' })
+    }
+    if (!numAmount || numAmount <= 0) {
+      return res.status(400).json({ error: 'Nominal harus lebih dari 0' })
+    }
+    if (!wallet_id) {
+      return res.status(400).json({ error: 'Sumber dana wajib dipilih' })
+    }
+    if (type === 'transfer' && (!to_wallet_id || Number(wallet_id) === Number(to_wallet_id))) {
+      return res.status(400).json({ error: 'Dompet tujuan transfer harus berbeda dari sumber dana' })
+    }
+
+    const txTitle = (title && title.trim()) || (type === 'transfer' ? 'Transfer Antar Dompet' : category || 'Transaksi')
+    const txCategory = type === 'transfer' ? 'Transfer' : category || 'Lainnya'
+    const txDate = date || oldTx.date
+
+    const stmts = []
+
+    // 1. Kembalikan efek saldo transaksi lama
+    if (oldTx.type === 'expense') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+    } else if (oldTx.type === 'income') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+    } else if (oldTx.type === 'transfer') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+      if (oldTx.to_wallet_id) {
+        stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [oldTx.amount, oldTx.to_wallet_id] })
+      }
+    }
+
+    // 2. Perbarui data transaksi
+    stmts.push({
+      sql: `UPDATE transactions
+            SET type = ?, title = ?, category = ?, wallet_id = ?, to_wallet_id = ?, amount = ?, date = ?, note = ?
+            WHERE id = ?`,
+      args: [
+        type,
+        txTitle,
+        txCategory,
+        Number(wallet_id),
+        type === 'transfer' ? Number(to_wallet_id) : null,
+        numAmount,
+        txDate,
+        note || '',
+        id,
+      ],
+    })
+
+    // 3. Terapkan efek saldo transaksi baru
+    if (type === 'expense') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+    } else if (type === 'income') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+    } else if (type === 'transfer') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [numAmount, Number(to_wallet_id)] })
+    }
+
+    await batch(stmts)
+
+    const updated = await queryOne(
+      `SELECT t.*, w.name AS wallet_name, tw.name AS to_wallet_name
+       FROM transactions t
+       LEFT JOIN wallets w ON t.wallet_id = w.id
+       LEFT JOIN wallets tw ON t.to_wallet_id = tw.id
+       WHERE t.id = ?`,
+      [id]
+    )
+    res.json(updated)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
 app.delete('/api/transactions/:id', async (req, res) => {
   try {
     const id = Number(req.params.id)
@@ -290,6 +380,91 @@ app.post('/api/wallets', async (req, res) => {
     )
     const created = await queryOne('SELECT * FROM wallets WHERE id = ?', [Number(info.lastInsertRowid)])
     res.status(201).json(created)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.patch('/api/transactions/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id)
+    const oldTx = await queryOne('SELECT * FROM transactions WHERE id = ?', [id])
+    if (!oldTx) {
+      return res.status(404).json({ error: 'Transaksi tidak ditemukan' })
+    }
+
+    const { type, title, category, wallet_id, to_wallet_id, amount, date, note } = req.body
+    const numAmount = Number(amount)
+    if (!['expense', 'income', 'transfer'].includes(type)) {
+      return res.status(400).json({ error: 'Tipe transaksi tidak valid' })
+    }
+    if (!numAmount || numAmount <= 0) {
+      return res.status(400).json({ error: 'Nominal harus lebih dari 0' })
+    }
+    if (!wallet_id) {
+      return res.status(400).json({ error: 'Sumber dana wajib dipilih' })
+    }
+    if (type === 'transfer' && (!to_wallet_id || Number(wallet_id) === Number(to_wallet_id))) {
+      return res.status(400).json({ error: 'Dompet tujuan transfer harus berbeda dari sumber dana' })
+    }
+
+    const txTitle = (title && title.trim()) || (type === 'transfer' ? 'Transfer Antar Dompet' : category || 'Transaksi')
+    const txCategory = type === 'transfer' ? 'Transfer' : category || 'Lainnya'
+    const txDate = date || oldTx.date
+
+    const stmts = []
+
+    // 1. Kembalikan efek saldo transaksi lama
+    if (oldTx.type === 'expense') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+    } else if (oldTx.type === 'income') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+    } else if (oldTx.type === 'transfer') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [oldTx.amount, oldTx.wallet_id] })
+      if (oldTx.to_wallet_id) {
+        stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [oldTx.amount, oldTx.to_wallet_id] })
+      }
+    }
+
+    // 2. Perbarui data transaksi
+    stmts.push({
+      sql: `UPDATE transactions
+            SET type = ?, title = ?, category = ?, wallet_id = ?, to_wallet_id = ?, amount = ?, date = ?, note = ?
+            WHERE id = ?`,
+      args: [
+        type,
+        txTitle,
+        txCategory,
+        Number(wallet_id),
+        type === 'transfer' ? Number(to_wallet_id) : null,
+        numAmount,
+        txDate,
+        note || '',
+        id,
+      ],
+    })
+
+    // 3. Terapkan efek saldo transaksi baru
+    if (type === 'expense') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+    } else if (type === 'income') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+    } else if (type === 'transfer') {
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance - ? WHERE id = ?', args: [numAmount, Number(wallet_id)] })
+      stmts.push({ sql: 'UPDATE wallets SET balance = balance + ? WHERE id = ?', args: [numAmount, Number(to_wallet_id)] })
+    }
+
+    await batch(stmts)
+
+    const updated = await queryOne(
+      `SELECT t.*, w.name AS wallet_name, tw.name AS to_wallet_name
+       FROM transactions t
+       LEFT JOIN wallets w ON t.wallet_id = w.id
+       LEFT JOIN wallets tw ON t.to_wallet_id = tw.id
+       WHERE t.id = ?`,
+      [id]
+    )
+    res.json(updated)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
@@ -444,9 +619,7 @@ app.get('/api/analytics', async (req, res) => {
 
     let filteredTx = []
     if (period === 'weekly') {
-      const sevenDaysAgo = new Date()
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-      const cutoff = sevenDaysAgo.toISOString().slice(0, 10)
+      const cutoff = getDateDaysAgoWIB(7)
       filteredTx = await queryAll(
         'SELECT * FROM transactions WHERE substr(date, 1, 10) >= ? ORDER BY date DESC',
         [cutoff]

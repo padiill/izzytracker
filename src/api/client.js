@@ -20,6 +20,8 @@ export const api = {
   },
   createTransaction: (payload) =>
     request('/api/transactions', { method: 'POST', body: JSON.stringify(payload) }),
+  updateTransaction: (id, payload) =>
+    request(`/api/transactions/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteTransaction: (id) => request(`/api/transactions/${id}`, { method: 'DELETE' }),
 
   getWallets: () => request('/api/wallets'),

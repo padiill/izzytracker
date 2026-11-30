@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, X } from 'lucide-react'
+import { Plus, Pencil, Trash2, X, AlertTriangle } from 'lucide-react'
 import { api } from '../api/client'
 import { WALLET_ICONS, WALLET_COLORS, formatRp } from '../utils/format'
 
 function WalletManager({ wallets = [], onRefresh, embedded = false }) {
   const [showModal, setShowModal] = useState(false)
   const [editItem, setEditItem] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null)
   const [name, setName] = useState('')
   const [type, setType] = useState('E-Wallet')
   const [balance, setBalance] = useState('0')
@@ -93,7 +94,7 @@ function WalletManager({ wallets = [], onRefresh, embedded = false }) {
                 <Pencil size={14} />
               </button>
               <button
-                onClick={() => handleDelete(w.id)}
+                onClick={() => setConfirmDelete(w)}
                 className="p-2 rounded-lg bg-[#252836] text-gray-400 hover:text-red-400"
                 title="Hapus dompet"
               >
@@ -111,6 +112,45 @@ function WalletManager({ wallets = [], onRefresh, embedded = false }) {
         <Plus size={18} />
         <span>Tambah Dompet / Rekening</span>
       </button>
+
+      {confirmDelete && (
+        <div
+          onClick={() => setConfirmDelete(null)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs bg-[#1a1b23] border border-[#2a2b35] rounded-2xl p-5 space-y-4 shadow-2xl animate-pop-in"
+          >
+            <div className="flex items-center gap-2.5 text-rose-400">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0">
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h4 className="text-white font-semibold text-sm">Hapus Dompet {confirmDelete.name}?</h4>
+                <p className="text-gray-400 text-xs">Semua riwayat transaksi di dompet ini ikut terhapus.</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="flex-1 py-2.5 rounded-xl bg-[#2a2b35] text-gray-200 text-xs font-semibold"
+              >
+                Batal
+              </button>
+              <button
+                onClick={async () => {
+                  await handleDelete(confirmDelete.id)
+                  setConfirmDelete(null)
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showModal && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">

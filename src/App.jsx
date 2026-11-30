@@ -16,7 +16,7 @@ function App() {
   const [activeTab, setActiveTab] = useState('home')
   const [dashboard, setDashboard] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
-  const [addModal, setAddModal] = useState({ open: false, type: 'expense', category: 'Makanan' })
+  const [addModal, setAddModal] = useState({ open: false, type: 'expense', category: 'Makanan', editTx: null })
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
 
@@ -42,7 +42,13 @@ function App() {
 
   const triggerRefresh = () => setRefreshKey((k) => k + 1)
 
-  async function handleCreateTransaction(payload) {
+  async function handleSaveTransaction(payload, editId) {
+    if (editId) {
+      await api.updateTransaction(editId, payload)
+      triggerRefresh()
+      showToast('✅ Transaksi berhasil diperbarui!')
+      return
+    }
     await api.createTransaction(payload)
     triggerRefresh()
     if (
@@ -116,6 +122,7 @@ function App() {
                 transactions={dashboard.recentTransactions}
                 aiInsight={dashboard.aiInsight}
                 onDelete={handleDeleteTransaction}
+                onEdit={(tx) => setAddModal({ open: true, type: tx.type, category: tx.category, editTx: tx })}
               />
             </>
           )}
@@ -137,15 +144,16 @@ function App() {
           wallets={dashboard.wallets}
           initialType={addModal.type}
           initialCategory={addModal.category}
-          onClose={() => setAddModal((m) => ({ ...m, open: false }))}
-          onSave={handleCreateTransaction}
+          editTx={addModal.editTx}
+          onClose={() => setAddModal((m) => ({ ...m, open: false, editTx: null }))}
+          onSave={handleSaveTransaction}
         />
       )}
 
       <BottomNav
         activeTab={activeTab}
         onChangeTab={setActiveTab}
-        onOpenAdd={() => setAddModal({ open: true, type: 'expense', category: 'Makanan' })}
+        onOpenAdd={() => setAddModal({ open: true, type: 'expense', category: 'Makanan', editTx: null })}
       />
     </div>
   )

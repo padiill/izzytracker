@@ -11,6 +11,7 @@ function AddTransactionModal({
   wallets = [],
   initialType = 'expense',
   initialCategory = 'Makanan',
+  editTx = null,
   onClose,
   onSave,
 }) {
@@ -18,13 +19,19 @@ function AddTransactionModal({
   const pad = (n) => String(n).padStart(2, '0')
   const defaultDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`
 
-  const [type, setType] = useState(initialType)
-  const [amountStr, setAmountStr] = useState('')
-  const [category, setCategory] = useState(initialCategory)
-  const [walletId, setWalletId] = useState(wallets[0]?.id ? String(wallets[0].id) : '')
-  const [toWalletId, setToWalletId] = useState(wallets[1]?.id ? String(wallets[1].id) : '')
-  const [dateTime, setDateTime] = useState(defaultDate)
-  const [note, setNote] = useState('')
+  const [type, setType] = useState(editTx ? editTx.type : initialType)
+  const [amountStr, setAmountStr] = useState(editTx ? String(editTx.amount) : '')
+  const [category, setCategory] = useState(editTx ? editTx.category : initialCategory)
+  const [walletId, setWalletId] = useState(
+    editTx?.wallet_id ? String(editTx.wallet_id) : wallets[0]?.id ? String(wallets[0].id) : ''
+  )
+  const [toWalletId, setToWalletId] = useState(
+    editTx?.to_wallet_id ? String(editTx.to_wallet_id) : wallets[1]?.id ? String(wallets[1].id) : ''
+  )
+  const [dateTime, setDateTime] = useState(
+    editTx?.date ? editTx.date.replace(' ', 'T').slice(0, 16) : defaultDate
+  )
+  const [note, setNote] = useState(editTx ? editTx.note || editTx.title || '' : '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -63,16 +70,19 @@ function AddTransactionModal({
 
     setSubmitting(true)
     try {
-      await onSave({
-        type,
-        title: note.trim() || (type === 'transfer' ? 'Transfer Antar Dompet' : category),
-        category: type === 'transfer' ? 'Transfer' : category,
-        wallet_id: Number(walletId),
-        to_wallet_id: type === 'transfer' ? Number(toWalletId) : null,
-        amount: amountNum,
-        date: dateTime.replace('T', ' '),
-        note: note.trim(),
-      })
+      await onSave(
+        {
+          type,
+          title: note.trim() || (type === 'transfer' ? 'Transfer Antar Dompet' : category),
+          category: type === 'transfer' ? 'Transfer' : category,
+          wallet_id: Number(walletId),
+          to_wallet_id: type === 'transfer' ? Number(toWalletId) : null,
+          amount: amountNum,
+          date: dateTime.replace('T', ' '),
+          note: note.trim(),
+        },
+        editTx?.id
+      )
       onClose()
     } catch (err) {
       setError(err.message)
@@ -95,7 +105,9 @@ function AddTransactionModal({
         <button onClick={onClose} className="text-gray-300 hover:text-white p-1">
           <ArrowLeft size={20} />
         </button>
-        <h2 className="text-white font-semibold text-base">Catat Transaksi</h2>
+        <h2 className="text-white font-semibold text-base">
+          {editTx ? 'Edit Transaksi' : 'Catat Transaksi'}
+        </h2>
         <div className="w-7"></div>
       </div>
 
@@ -265,7 +277,11 @@ function AddTransactionModal({
             className={`w-full py-3.5 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] transition disabled:opacity-50 ${accentBtn}`}
           >
             <CheckCircle2 size={18} />
-            <span>{submitting ? 'Menyimpan...' : `Simpan Transaksi (${formatRp(amountNum)})`}</span>
+            <span>
+              {submitting
+                ? 'Menyimpan...'
+                : `${editTx ? 'Simpan Perubahan' : 'Simpan Transaksi'} (${formatRp(amountNum)})`}
+            </span>
           </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ChevronRight, Trash2, Search, X, Calendar, Wallet, FileText, Tag } from 'lucide-react'
+import { ChevronRight, Trash2, Search, X, Calendar, Wallet, FileText, Tag, Pencil, AlertTriangle } from 'lucide-react'
 import { getCategoryMeta, formatRp, formatTxDate } from '../utils/format'
 import { api } from '../api/client'
 
@@ -56,12 +56,13 @@ function TransactionRow({ tx, onSelect, onDelete }) {
   )
 }
 
-function TransactionList({ transactions = [], onDelete }) {
+function TransactionList({ transactions = [], onDelete, onEdit }) {
   const [showAll, setShowAll] = useState(false)
   const [allTx, setAllTx] = useState([])
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [selectedTx, setSelectedTx] = useState(null)
+  const [confirmDeleteTx, setConfirmDeleteTx] = useState(null)
 
   useEffect(() => {
     if (!showAll) return
@@ -90,7 +91,12 @@ function TransactionList({ transactions = [], onDelete }) {
           </div>
         ) : (
           transactions.map((tx) => (
-            <TransactionRow key={tx.id} tx={tx} onSelect={setSelectedTx} onDelete={onDelete} />
+            <TransactionRow
+              key={tx.id}
+              tx={tx}
+              onSelect={setSelectedTx}
+              onDelete={onDelete ? () => setConfirmDeleteTx(tx) : null}
+            />
           ))
         )}
       </div>
@@ -176,10 +182,21 @@ function TransactionList({ transactions = [], onDelete }) {
             </div>
 
             <div className="flex gap-2">
+              {onEdit && (
+                <button
+                  onClick={() => {
+                    onEdit(selectedTx)
+                    setSelectedTx(null)
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-emerald-500/25"
+                >
+                  <Pencil size={14} /> Edit
+                </button>
+              )}
               {onDelete && (
                 <button
                   onClick={() => {
-                    onDelete(selectedTx.id)
+                    setConfirmDeleteTx(selectedTx)
                     setSelectedTx(null)
                   }}
                   className="px-4 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs font-semibold flex items-center gap-1.5 hover:bg-red-500/25"
@@ -192,6 +209,50 @@ function TransactionList({ transactions = [], onDelete }) {
                 className="flex-1 py-2.5 rounded-xl bg-[#222b3d] text-white text-xs font-semibold"
               >
                 Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Transaksi */}
+      {confirmDeleteTx && (
+        <div
+          onClick={() => setConfirmDeleteTx(null)}
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs bg-gradient-to-b from-[#182032] to-[#121722] border border-[#2a354b] rounded-2xl p-5 space-y-4 shadow-2xl animate-pop-in"
+          >
+            <div className="flex items-center gap-2.5 text-rose-400">
+              <div className="w-9 h-9 rounded-xl bg-rose-500/15 flex items-center justify-center shrink-0">
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h4 className="text-white font-semibold text-sm">Hapus Transaksi?</h4>
+                <p className="text-gray-400 text-xs">Saldo dompet akan otomatis dikembalikan.</p>
+              </div>
+            </div>
+            <div className="bg-[#0e1420] border border-[#222c40] rounded-xl p-3 text-xs">
+              <p className="text-white font-medium truncate">{confirmDeleteTx.title}</p>
+              <p className="text-gray-400 mt-0.5">{formatRp(confirmDeleteTx.amount)}</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setConfirmDeleteTx(null)}
+                className="flex-1 py-2.5 rounded-xl bg-[#222b3d] text-gray-200 text-xs font-semibold"
+              >
+                Batal
+              </button>
+              <button
+                onClick={() => {
+                  onDelete(confirmDeleteTx.id)
+                  setConfirmDeleteTx(null)
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold"
+              >
+                Ya, Hapus
               </button>
             </div>
           </div>
@@ -246,7 +307,12 @@ function TransactionList({ transactions = [], onDelete }) {
               <p className="text-center text-gray-500 text-sm py-10">Tidak ada transaksi ditemukan</p>
             ) : (
               allTx.map((tx) => (
-                <TransactionRow key={tx.id} tx={tx} onSelect={setSelectedTx} onDelete={onDelete} />
+                <TransactionRow
+                  key={tx.id}
+                  tx={tx}
+                  onSelect={setSelectedTx}
+                  onDelete={onDelete ? () => setConfirmDeleteTx(tx) : null}
+                />
               ))
             )}
           </div>
