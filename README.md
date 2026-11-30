@@ -1,16 +1,16 @@
-# React + Vite
+# IzzyTracker 💸
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplikasi pencatat dan pengelola keuangan pribadi berbasis web (*mobile-first*) dengan tampilan modern *dark mode*, grafik analitik interaktif, batas pengeluaran harian, dan dukungan PWA agar bisa dipasang di layar utama HP.
 
-Currently, two official plugins are available:
+## ✨ Fitur Utama
+- **Ringkasan Saldo & Arus Kas**: Total saldo bersih dari semua dompet/rekening, pemasukan & pengeluaran bulanan, serta fitur sembunyikan saldo.
+- **Batas Kuota Harian**: Atur batas pengeluaran harian sesuai keinginan lengkap dengan indikator status (*Aman*, *Waspada*, *Melebihi Batas*) dan peringatan otomatis.
+- **Catat Transaksi Cepat**: Mendukung *Pengeluaran*, *Pemasukan*, dan *Transfer* antar dompet dengan keypad angka interaktif dan teks terbilang otomatis.
+- **Analitik Visual**: Grafik donat arus kas (Semua / Masuk / Keluar), tren komparasi mingguan (W1–W4), insight otomatis, dan ekspor laporan ke CSV/Excel.
+- **Anggaran & Kantong Dompet**: Kelola batas anggaran per kategori serta tambah/edit/hapus berbagai dompet & rekening.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## 🛠️ Teknologi
+- **Frontend**: React, Vite, Tailwind CSS, Lucide Icons
+- **Backend**: Express.js (Node.js)
+- **Database**: SQLite / Turso (`@libsql/client`)
+- **Deployment**: Siap deploy ke Vercel Serverless Functions
