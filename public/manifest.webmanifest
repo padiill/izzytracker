@@ -1,0 +1,17 @@
+{
+  "name": "IzzyTracker",
+  "short_name": "IzzyTracker",
+  "description": "Catatan keuangan pribadi harian yang praktis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090e17",
+  "theme_color": "#0b121c",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
